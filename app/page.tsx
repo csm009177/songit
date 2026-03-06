@@ -1,5 +1,5 @@
 import Image from "next/image";
-import RotatingEarth from '../components/wireframe-dotted-globe';
+import RotatingEarth from '../components/ui/dot-globe/wireframe-dotted-globe';
 
 export default function Home() {
   return (

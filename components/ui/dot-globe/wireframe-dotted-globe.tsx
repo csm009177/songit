@@ -14,6 +14,10 @@ export default function RotatingEarth({ width = 800, height = 600, className = "
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
+  // CSS 변수 가져오는 함수
+  const getCssVar = (name: string) =>
+    getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+
   useEffect(() => {
     if (!canvasRef.current) return
 
@@ -21,10 +25,25 @@ export default function RotatingEarth({ width = 800, height = 600, className = "
     const context = canvas.getContext("2d")
     if (!context) return
 
-    // Set up responsive dimensions
-    const containerWidth = Math.min(width, window.innerWidth - 40)
-    const containerHeight = Math.min(height, window.innerHeight - 100)
-    const radius = Math.min(containerWidth, containerHeight) / 2.5
+  // Set up responsive dimensions
+  const containerWidth = Math.min(width, window.innerWidth - 40)
+  const containerHeight = Math.min(height, window.innerHeight - 100)
+  const radius = Math.min(containerWidth, containerHeight) / 2.5
+
+  // 스타일 변수
+  const globeDotColor = getCssVar('--globe-dot-color') || '#22c55e'
+  const globeDotSize = parseFloat(getCssVar('--globe-dot-size')) || 2
+  const globeBgColor = getCssVar('--globe-bg-color') || '#000000'
+  const globeOutlineColor = getCssVar('--globe-outline-color') || '#ffffff'
+  const globeOutlineWidth = parseFloat(getCssVar('--globe-outline-width')) || 2
+  const globeGraticuleColor = getCssVar('--globe-graticule-color') || '#ffffff'
+  const globeGraticuleWidth = parseFloat(getCssVar('--globe-graticule-width')) || 1
+  const globeGraticuleAlpha = parseFloat(getCssVar('--globe-graticule-alpha')) || 0.25
+
+  // 서울 도트 변수 (예시, 실제 구현시 서울 도트 추가 필요)
+  const seoulDotColor = getCssVar('--globe-dot-seoul-color') || '#facc15'
+  const seoulDotShadow = getCssVar('--globe-dot-seoul-shadow') || '#facc15'
+  const seoulDotSize = parseFloat(getCssVar('--globe-dot-seoul-size')) || 6
 
     const dpr = window.devicePixelRatio || 1
     canvas.width = containerWidth * dpr
@@ -142,10 +161,10 @@ export default function RotatingEarth({ width = 800, height = 600, className = "
       // Draw ocean (globe background)
       context.beginPath()
       context.arc(containerWidth / 2, containerHeight / 2, currentScale, 0, 2 * Math.PI)
-      context.fillStyle = "#000000"
+      context.fillStyle = globeBgColor
       context.fill()
-      context.strokeStyle = "#ffffff"
-      context.lineWidth = 2 * scaleFactor
+      context.strokeStyle = globeOutlineColor
+      context.lineWidth = globeOutlineWidth * scaleFactor
       context.stroke()
 
       if (landFeatures) {
@@ -153,9 +172,9 @@ export default function RotatingEarth({ width = 800, height = 600, className = "
         const graticule = d3.geoGraticule()
         context.beginPath()
         path(graticule())
-        context.strokeStyle = "#ffffff"
-        context.lineWidth = 1 * scaleFactor
-        context.globalAlpha = 0.25
+        context.strokeStyle = globeGraticuleColor
+        context.lineWidth = globeGraticuleWidth * scaleFactor
+        context.globalAlpha = globeGraticuleAlpha
         context.stroke()
         context.globalAlpha = 1
 
@@ -164,8 +183,8 @@ export default function RotatingEarth({ width = 800, height = 600, className = "
         landFeatures.features.forEach((feature: any) => {
           path(feature)
         })
-        context.strokeStyle = "#ffffff"
-        context.lineWidth = 1 * scaleFactor
+        context.strokeStyle = globeOutlineColor
+        context.lineWidth = globeOutlineWidth * scaleFactor
         context.stroke()
 
         // Draw halftone dots
@@ -179,11 +198,31 @@ export default function RotatingEarth({ width = 800, height = 600, className = "
             projected[1] <= containerHeight
           ) {
             context.beginPath()
-            context.arc(projected[0], projected[1], 1.2 * scaleFactor, 0, 2 * Math.PI)
-            context.fillStyle = "#999999"
+            context.arc(projected[0], projected[1], globeDotSize * scaleFactor, 0, 2 * Math.PI)
+            context.fillStyle = globeDotColor
             context.fill()
           }
         })
+        // 서울 도트 예시 (좌표: 126.9780, 37.5665)
+        const seoulLng = 126.9780
+        const seoulLat = 37.5665
+        const seoulProjected = projection([seoulLng, seoulLat])
+        if (
+          seoulProjected &&
+          seoulProjected[0] >= 0 &&
+          seoulProjected[0] <= containerWidth &&
+          seoulProjected[1] >= 0 &&
+          seoulProjected[1] <= containerHeight
+        ) {
+          context.save()
+          context.beginPath()
+          context.arc(seoulProjected[0], seoulProjected[1], seoulDotSize * scaleFactor, 0, 2 * Math.PI)
+          context.fillStyle = seoulDotColor
+          context.shadowColor = seoulDotShadow
+          context.shadowBlur = 12 * scaleFactor
+          context.fill()
+          context.restore()
+        }
       }
     }
 
